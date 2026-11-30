@@ -4,6 +4,7 @@ package com.example.movielibraryproject.data.local
 import com.example.movielibraryproject.model.Movie
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import com.example.movielibraryproject.data.backup.FavoritesBackup
 
 class FavoritesRepository(
     private val dao: FavoriteMovieDao
@@ -22,6 +23,10 @@ class FavoritesRepository(
     suspend fun save(movie: Movie): Boolean =
         dao.insert(movie.toEntity()) != -1L
 
+    suspend fun restoreBackup(backup: FavoritesBackup): Int {
+        val movies = backup.movies.map { it.toEntity() }
+        return dao.insertAll(movies).count { it != -1L }
+    }
 
     suspend fun updateNote(id: Int, note: String): Boolean =
         dao.updateNote(id, note) > 0
