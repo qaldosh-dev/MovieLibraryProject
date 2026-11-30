@@ -162,6 +162,9 @@ private class TestFavoriteMovieDao : FavoriteMovieDao {
         return movie.id.toLong()
     }
 
+    override suspend fun insertAll(movies: List<FavoriteMovieEntity>): List<Long> =
+        movies.map { insert(it) }
+
     override suspend fun updateNote(id: Int, note: String): Int {
         if (records.value.none { it.id == id }) return 0
         records.update { movies ->

@@ -12,6 +12,9 @@ interface FavoriteMovieDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(movie: FavoriteMovieEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(movies: List<FavoriteMovieEntity>): List<Long>
+
     @Query("SELECT * FROM favorite_movies ORDER BY addedAt DESC")
     fun observeAll(): Flow<List<FavoriteMovieEntity>>
 
