@@ -2,6 +2,7 @@
 package com.example.movielibraryproject.data.local
 
 import com.example.movielibraryproject.model.Movie
+import com.example.movielibraryproject.data.backup.BackupMovie
 
 const val GENRE_SEPARATOR = "|"
 
@@ -38,6 +39,19 @@ fun FavoriteMovieEntity.toMovie(): Movie {
         posterUrl = posterPath
     )
 }
+
+internal fun BackupMovie.toEntity(): FavoriteMovieEntity =
+    FavoriteMovieEntity(
+        id = id,
+        title = title,
+        overview = overview,
+        posterPath = posterUrl,
+        releaseYear = year,
+        genres = genres.joinToString(GENRE_SEPARATOR),
+        rating = rating,
+        note = note,
+        addedAt = addedAt,
+    )
 
 
 fun FavoriteMovieEntity.toFavoriteMovie(): FavoriteMovie =
