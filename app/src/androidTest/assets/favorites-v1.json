@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "movies": [
+    {
+      "id": 1726,
+      "title": "Iron Man",
+      "year": 2008,
+      "genres": [
+        "Action",
+        "Science Fiction"
+      ],
+      "rating": 7.7,
+      "overview": "Example movie overview.",
+      "posterUrl": null,
+      "note": "Rewatch this weekend.",
+      "addedAt": 1760000000000
+    }
+  ]
+}
