@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.movielibraryproject.data.backup.FavoritesBackupParser
+import com.example.movielibraryproject.data.preferences.FavoritesSortOrder
+import com.example.movielibraryproject.viewmodel.MovieUiState
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -133,5 +135,40 @@ class FavoritesBackupImportTest {
         }
 
         assertEquals(listOf(original), database.favoriteMovieDao().getAll())
+    }
+
+    @Test
+    fun exportRemoveImportPreservesRecentOrderAndOfflineDetailsAfterReopen(): Unit = runBlocking {
+        val older = expectedSample().copy(title = "Alpha", note = "Older note\nЗаметка 🎬")
+        val newer = expectedSample().copy(
+            id = 603,
+            title = "Zulu",
+            posterPath = "https://image.tmdb.org/t/p/w500/example.jpg",
+            addedAt = older.addedAt + 10_000L,
+        )
+        val dao = database.favoriteMovieDao()
+        dao.insert(older)
+        dao.insert(newer)
+        val exported = repository.exportBackup()
+        assertEquals(setOf(older.id, newer.id),
+            FavoritesBackupParser.parse(exported).movies.map { it.id }.toSet())
+
+        assertEquals(true, repository.remove(older.id))
+        assertEquals(listOf(newer), dao.getAll())
+        assertEquals(1, importJson(exported))
+        reopenDatabase()
+
+        // Restoring the older row now must not assign it the newest timestamp.
+        assertEquals(listOf(newer, older), database.favoriteMovieDao().getAll())
+        val state = MovieUiState(
+            movies = emptyList(), // No online catalog or TMDB request is needed.
+            savedFavorites = repository.observeFavorites().first(),
+            favoriteSortOrder = FavoritesSortOrder.RECENTLY_ADDED,
+        )
+        assertEquals(listOf(newer.id, older.id), state.favoriteMovies.map { it.id })
+        assertEquals(listOf(older.id, newer.id),
+            state.copy(favoriteSortOrder = FavoritesSortOrder.TITLE).favoriteMovies.map { it.id })
+        assertEquals(older.toFavoriteMovie(), state.savedFavorites.single { it.movie.id == older.id })
+        assertEquals(newer.toFavoriteMovie(), state.savedFavorites.single { it.movie.id == newer.id })
     }
 }
