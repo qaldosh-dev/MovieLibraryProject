@@ -153,6 +153,8 @@ private class TestFavoriteMovieDao : FavoriteMovieDao {
 
     override fun observeAll() = records
 
+    override suspend fun getAll() = records.value
+
     override fun observeById(id: Int) =
         records.map { movies -> movies.firstOrNull { it.id == id } }
 
