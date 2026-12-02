@@ -312,3 +312,35 @@ private fun FavoritesActionsPreview() {
         )
     }
 }
+
+@Preview(name = "Empty Actions Interactive", showBackground = true)
+@Composable
+private fun FavoritesEmptyActionsPreview() {
+    MovieLibraryProjectTheme {
+        val context = androidx.compose.ui.platform.LocalContext.current
+
+        FavoritesScreen(
+            movies = emptyList(),
+            onMovieClick = {},
+            onFavoriteClick = {},
+            onExportClick = {
+                android.widget.Toast.makeText(
+                    context, "Export clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onImportClick = {
+                android.widget.Toast.makeText(
+                    context, "Import clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onShareClick = {
+                android.widget.Toast.makeText(
+                    context, "Share clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
+    }
+}
