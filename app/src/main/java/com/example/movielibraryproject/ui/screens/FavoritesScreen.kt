@@ -329,3 +329,80 @@ private fun BackupProgress(state: BackupOperationState) {
         )
     }
 }
+
+
+@Preview(name = "Backup - Exporting", showBackground = true)
+@Composable
+private fun BackupExportingPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Exporting)
+        }
+    }
+}
+
+
+@Preview(name = "Backup - Importing", showBackground = true)
+@Composable
+private fun BackupImportingPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Importing)
+        }
+    }
+}
+
+
+@Preview(name = "Backup - ExportSuccess", showBackground = true)
+@Composable
+private fun BackupExportSuccessPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Success(BackupOperation.EXPORT))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - ImportSuccess", showBackground = true)
+@Composable
+private fun BackupImportSuccessPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Success(BackupOperation.IMPORT))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - InvalidBackup", showBackground = true)
+@Composable
+private fun BackupInvalidBackupPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Error("Invalid backup file"))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - FileError", showBackground = true)
+@Composable
+private fun BackupFileErrorPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Error("Could not read backup file"))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - Cancelled", showBackground = true)
+@Composable
+private fun BackupCancelledPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Idle)
+        }
+    }
+}
