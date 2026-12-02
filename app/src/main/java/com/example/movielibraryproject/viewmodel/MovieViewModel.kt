@@ -15,6 +15,9 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.movielibraryproject.data.local.FavoritesRepository
+import com.example.movielibraryproject.data.backup.BackupFileWriteResult
+import com.example.movielibraryproject.data.backup.BackupFileReadResult
+import com.example.movielibraryproject.data.backup.FavoritesBackupParser
 import com.example.movielibraryproject.data.local.MovieDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -130,6 +133,81 @@ class MovieViewModel(
     fun setFavoriteSortOrder(order: FavoritesSortOrder) {
         viewModelScope.launch {
             saveSortOrder(order)
+        }
+    }
+
+    fun onBackupExportStarted() {
+        _uiState.update { it.copy(backupOperationState = BackupOperationState.Exporting) }
+    }
+
+    suspend fun createFavoritesBackupJson(): String = favoritesRepository.exportBackup()
+
+    fun onBackupExportResult(result: BackupFileWriteResult) {
+        when (result) {
+            is BackupFileWriteResult.Success -> onBackupExportSucceeded()
+            BackupFileWriteResult.Cancelled -> {
+                _uiState.update { it.copy(backupOperationState = BackupOperationState.Idle) }
+            }
+            is BackupFileWriteResult.Failure -> {
+                _uiState.update {
+                    it.copy(
+                        backupOperationState = BackupOperationState.Error(
+                            result.error.localizedMessage ?: "Could not export favorites."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun onBackupExportSucceeded() {
+        _uiState.update {
+            it.copy(backupOperationState = BackupOperationState.Success(BackupOperation.EXPORT))
+        }
+    }
+
+    fun onBackupImportStarted() {
+        _uiState.update { it.copy(backupOperationState = BackupOperationState.Importing) }
+    }
+
+    fun onBackupImportResult(result: BackupFileReadResult) {
+        when (result) {
+            BackupFileReadResult.Cancelled -> {
+                _uiState.update { it.copy(backupOperationState = BackupOperationState.Idle) }
+            }
+            is BackupFileReadResult.Failure -> {
+                _uiState.update {
+                    it.copy(
+                        backupOperationState = BackupOperationState.Error(
+                            result.error.localizedMessage ?: "Could not read the backup file."
+                        )
+                    )
+                }
+            }
+            is BackupFileReadResult.Success -> importFavoritesBackup(result.json)
+        }
+    }
+
+    fun importFavoritesBackup(json: String) {
+        _uiState.update { it.copy(backupOperationState = BackupOperationState.Importing) }
+        viewModelScope.launch {
+            try {
+                val backup = FavoritesBackupParser.parse(json)
+                favoritesRepository.restoreBackup(backup)
+                _uiState.update {
+                    it.copy(backupOperationState = BackupOperationState.Success(BackupOperation.IMPORT))
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        backupOperationState = BackupOperationState.Error(
+                            error.localizedMessage ?: "Could not import favorites."
+                        )
+                    )
+                }
+            }
         }
     }
 
