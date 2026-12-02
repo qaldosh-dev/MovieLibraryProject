@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.example.movielibraryproject.R
 import com.example.movielibraryproject.data.preferences.FavoritesSortOrder
 import com.example.movielibraryproject.model.Movie
+import com.example.movielibraryproject.viewmodel.BackupOperationState
 import com.example.movielibraryproject.ui.components.MovieCard
 import com.example.movielibraryproject.ui.theme.MovieLibraryProjectTheme
 
@@ -41,7 +43,8 @@ fun FavoritesScreen(
     onSortOrderChange: (FavoritesSortOrder) -> Unit = {},
     onExportClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
-    backupActionsEnabled: Boolean = true
+    backupActionsEnabled: Boolean = true,
+    backupOperationState: BackupOperationState = BackupOperationState.Idle
 ) {
     Column(
         modifier = Modifier
@@ -106,6 +109,8 @@ fun FavoritesScreen(
                     Text(stringResource(R.string.favorites_backup_import))
                 }
             }
+
+            BackupProgress(backupOperationState)
         }
 
         if (movies.isEmpty()) {
@@ -273,6 +278,33 @@ private fun FavoritesSeveralDarkPreview() {
             movies = previewMovies,
             onMovieClick = {},
             onFavoriteClick = {}
+        )
+    }
+}
+
+
+@Composable
+private fun BackupProgress(state: BackupOperationState) {
+    val message = when (state) {
+        BackupOperationState.Exporting ->
+            R.string.favorites_backup_exporting
+        BackupOperationState.Importing ->
+            R.string.favorites_backup_importing
+        else -> return
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = stringResource(message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
