@@ -92,6 +92,30 @@ class FavoritesBackupImportPersistenceTest {
     }
 
     @Test
+    fun duplicateBackupIdKeepsNewerLocalNoteAndRowCount() = runBlocking {
+        val dao = database.favoriteMovieDao()
+        val existingTimestamp = 1_760_000_000_200L
+        dao.insert(
+            movie(
+                id = 603,
+                title = "The Matrix",
+                note = "Original local note",
+                addedAt = existingTimestamp
+            )
+        )
+        val repository = FavoritesRepository(dao)
+        val backup = FavoritesBackupParser.parse(repository.exportBackup())
+
+        dao.updateNote(603, "Newer local note")
+
+        assertEquals(0, repository.restoreBackup(backup))
+        val saved = dao.getAll()
+        assertEquals(1, saved.size)
+        assertEquals("Newer local note", saved.single().note)
+        assertEquals(existingTimestamp, saved.single().addedAt)
+    }
+
+    @Test
     fun malformedJsonDoesNotChangeSavedFavorites() = runBlocking {
         val dao = database.favoriteMovieDao()
         dao.insert(movie(id = 7, title = "Existing movie", note = "Keep this note", addedAt = 700L))
