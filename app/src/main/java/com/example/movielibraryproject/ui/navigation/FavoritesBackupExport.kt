@@ -10,10 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.example.movielibraryproject.data.backup.BackupFileWriteResult
 import com.example.movielibraryproject.data.backup.FavoritesBackupDocumentWriter
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun rememberFavoritesBackupExport(
@@ -28,21 +25,8 @@ fun rememberFavoritesBackupExport(
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        if (uri == null) {
-            currentOnResult(BackupFileWriteResult.Cancelled)
-        } else {
-            scope.launch {
-                val result = try {
-                    val json = withContext(Dispatchers.IO) { currentCreateJson() }
-                    writer.write(uri, json)
-                    BackupFileWriteResult.Success(uri)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    BackupFileWriteResult.Failure(error)
-                }
-                currentOnResult(result)
-            }
+        scope.launch {
+            currentOnResult(writeBackupDocument(uri, { currentCreateJson() }, writer::write))
         }
     }
 
