@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +38,9 @@ fun FavoritesScreen(
     onMovieClick: (Int) -> Unit,
     onFavoriteClick: (Int) -> Unit,
     sortOrder: FavoritesSortOrder = FavoritesSortOrder.TITLE,
-    onSortOrderChange: (FavoritesSortOrder) -> Unit = {}
+    onSortOrderChange: (FavoritesSortOrder) -> Unit = {},
+    onExportClick: () -> Unit = {},
+    onImportClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -93,6 +96,15 @@ fun FavoritesScreen(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onExportClick) {
+                    Text(stringResource(R.string.favorites_backup_export))
+                }
+                TextButton(onClick = onImportClick) {
+                    Text(stringResource(R.string.favorites_backup_import))
+                }
+            }
         }
 
         if (movies.isEmpty()) {

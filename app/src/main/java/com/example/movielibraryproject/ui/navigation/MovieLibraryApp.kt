@@ -82,6 +82,13 @@ fun MovieLibraryApp() {
     var showCredits by rememberSaveable { mutableStateOf(false) }
 
     val remoteRepository = remember { RemoteMovieRepository() }
+    val launchBackupExport = rememberFavoritesBackupExport(
+        createJson = movieViewModel::createFavoritesBackupJson,
+        onResult = movieViewModel::onBackupExportResult
+    )
+    val launchBackupImport = rememberFavoritesBackupImport(
+        onResult = movieViewModel::onBackupImportResult
+    )
 
     fun requestCatalog() {
         movieViewModel.loadCatalog(
@@ -181,7 +188,15 @@ fun MovieLibraryApp() {
                         navController.openMovieDetails(movieId, fromFavorites = true)
                     },
                     onFavoriteClick = movieViewModel::toggleFavorite,
-                    onSortOrderChange = movieViewModel::setFavoriteSortOrder
+                    onSortOrderChange = movieViewModel::setFavoriteSortOrder,
+                    onExportClick = {
+                        movieViewModel.onBackupExportStarted()
+                        launchBackupExport()
+                    },
+                    onImportClick = {
+                        movieViewModel.onBackupImportStarted()
+                        launchBackupImport()
+                    }
                 )
             }
             composable(
