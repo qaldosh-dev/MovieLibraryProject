@@ -201,7 +201,8 @@ fun MovieLibraryApp() {
                         movieViewModel.onBackupImportStarted()
                         launchBackupImport()
                     },
-                    backupActionsEnabled = backupActionsEnabled
+                    backupActionsEnabled = backupActionsEnabled,
+                    backupOperationState = uiState.backupOperationState
                 )
             }
             composable(
