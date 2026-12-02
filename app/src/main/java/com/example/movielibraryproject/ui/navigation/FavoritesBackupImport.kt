@@ -10,7 +10,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import com.example.movielibraryproject.data.backup.BackupFileReadResult
 import com.example.movielibraryproject.data.backup.FavoritesBackupDocumentReader
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -24,19 +23,8 @@ fun rememberFavoritesBackupImport(
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri == null) {
-            currentOnResult(BackupFileReadResult.Cancelled)
-        } else {
-            scope.launch {
-                val result = try {
-                    BackupFileReadResult.Success(uri, reader.read(uri))
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    BackupFileReadResult.Failure(error)
-                }
-                currentOnResult(result)
-            }
+        scope.launch {
+            currentOnResult(readBackupDocument(uri, reader::read))
         }
     }
 
