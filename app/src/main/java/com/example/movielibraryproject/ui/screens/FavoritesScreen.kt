@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.example.movielibraryproject.R
 import com.example.movielibraryproject.data.preferences.FavoritesSortOrder
 import com.example.movielibraryproject.model.Movie
+import com.example.movielibraryproject.viewmodel.BackupOperation
 import com.example.movielibraryproject.viewmodel.BackupOperationState
 import com.example.movielibraryproject.ui.components.MovieCard
 import com.example.movielibraryproject.ui.theme.MovieLibraryProjectTheme
@@ -290,6 +291,26 @@ private fun BackupProgress(state: BackupOperationState) {
             R.string.favorites_backup_exporting
         BackupOperationState.Importing ->
             R.string.favorites_backup_importing
+        is BackupOperationState.Success -> {
+            val message = when (state.operation) {
+                BackupOperation.EXPORT -> R.string.favorites_backup_export_success
+                BackupOperation.IMPORT -> R.string.favorites_backup_import_success
+            }
+            Text(
+                text = stringResource(message),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            return
+        }
+        is BackupOperationState.Error -> {
+            Text(
+                text = stringResource(R.string.favorites_backup_error) + ": " + state.message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            return
+        }
         else -> return
     }
 
