@@ -16,6 +16,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.movielibraryproject.data.local.FavoritesRepository
 import com.example.movielibraryproject.data.backup.BackupFileWriteResult
+import com.example.movielibraryproject.data.backup.BackupFileReadResult
+import com.example.movielibraryproject.data.backup.FavoritesBackupParser
 import com.example.movielibraryproject.data.local.MovieDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -149,6 +151,49 @@ class MovieViewModel(
             )
         }
         _uiState.update { it.copy(backupOperationState = state) }
+    }
+
+    fun onBackupImportStarted() {
+        _uiState.update { it.copy(backupOperationState = BackupOperationState.Importing) }
+    }
+
+    fun onBackupImportResult(result: BackupFileReadResult) {
+        when (result) {
+            BackupFileReadResult.Cancelled -> {
+                _uiState.update { it.copy(backupOperationState = BackupOperationState.Idle) }
+            }
+            is BackupFileReadResult.Failure -> {
+                _uiState.update {
+                    it.copy(
+                        backupOperationState = BackupOperationState.Error(
+                            result.error.localizedMessage ?: "Could not read the backup file."
+                        )
+                    )
+                }
+            }
+            is BackupFileReadResult.Success -> {
+                _uiState.update { it.copy(backupOperationState = BackupOperationState.Importing) }
+                viewModelScope.launch {
+                    try {
+                        val backup = FavoritesBackupParser.parse(result.json)
+                        favoritesRepository.restoreBackup(backup)
+                        _uiState.update {
+                            it.copy(backupOperationState = BackupOperationState.Success(BackupOperation.IMPORT))
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        _uiState.update {
+                            it.copy(
+                                backupOperationState = BackupOperationState.Error(
+                                    error.localizedMessage ?: "Could not import favorites."
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     companion object {
