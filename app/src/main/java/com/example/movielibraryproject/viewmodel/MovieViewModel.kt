@@ -143,14 +143,27 @@ class MovieViewModel(
     suspend fun createFavoritesBackupJson(): String = favoritesRepository.exportBackup()
 
     fun onBackupExportResult(result: BackupFileWriteResult) {
-        val state = when (result) {
-            is BackupFileWriteResult.Success -> BackupOperationState.Success(BackupOperation.EXPORT)
-            BackupFileWriteResult.Cancelled -> BackupOperationState.Idle
-            is BackupFileWriteResult.Failure -> BackupOperationState.Error(
-                result.error.localizedMessage ?: "Could not export favorites."
-            )
+        when (result) {
+            is BackupFileWriteResult.Success -> onBackupExportSucceeded()
+            BackupFileWriteResult.Cancelled -> {
+                _uiState.update { it.copy(backupOperationState = BackupOperationState.Idle) }
+            }
+            is BackupFileWriteResult.Failure -> {
+                _uiState.update {
+                    it.copy(
+                        backupOperationState = BackupOperationState.Error(
+                            result.error.localizedMessage ?: "Could not export favorites."
+                        )
+                    )
+                }
+            }
         }
-        _uiState.update { it.copy(backupOperationState = state) }
+    }
+
+    fun onBackupExportSucceeded() {
+        _uiState.update {
+            it.copy(backupOperationState = BackupOperationState.Success(BackupOperation.EXPORT))
+        }
     }
 
     fun onBackupImportStarted() {
@@ -171,26 +184,28 @@ class MovieViewModel(
                     )
                 }
             }
-            is BackupFileReadResult.Success -> {
-                _uiState.update { it.copy(backupOperationState = BackupOperationState.Importing) }
-                viewModelScope.launch {
-                    try {
-                        val backup = FavoritesBackupParser.parse(result.json)
-                        favoritesRepository.restoreBackup(backup)
-                        _uiState.update {
-                            it.copy(backupOperationState = BackupOperationState.Success(BackupOperation.IMPORT))
-                        }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        _uiState.update {
-                            it.copy(
-                                backupOperationState = BackupOperationState.Error(
-                                    error.localizedMessage ?: "Could not import favorites."
-                                )
-                            )
-                        }
-                    }
+            is BackupFileReadResult.Success -> importFavoritesBackup(result.json)
+        }
+    }
+
+    fun importFavoritesBackup(json: String) {
+        _uiState.update { it.copy(backupOperationState = BackupOperationState.Importing) }
+        viewModelScope.launch {
+            try {
+                val backup = FavoritesBackupParser.parse(json)
+                favoritesRepository.restoreBackup(backup)
+                _uiState.update {
+                    it.copy(backupOperationState = BackupOperationState.Success(BackupOperation.IMPORT))
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        backupOperationState = BackupOperationState.Error(
+                            error.localizedMessage ?: "Could not import favorites."
+                        )
+                    )
                 }
             }
         }

@@ -5,6 +5,8 @@ import com.example.movielibraryproject.data.local.FavoriteMovieDao
 import com.example.movielibraryproject.data.local.FavoriteMovieEntity
 import com.example.movielibraryproject.data.local.FavoritesRepository
 import com.example.movielibraryproject.data.MovieRepository
+import com.example.movielibraryproject.data.backup.BackupFileReadResult
+import com.example.movielibraryproject.data.backup.BackupFileWriteResult
 import com.example.movielibraryproject.data.preferences.FavoritesSortOrder
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +17,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.runBlocking
+import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,13 +29,15 @@ import org.junit.Test
 class MovieViewModelTest {
 
     private lateinit var viewModel: MovieViewModel
+    private lateinit var favoritesDao: TestFavoriteMovieDao
     private val sortOrders = MutableStateFlow(FavoritesSortOrder.TITLE)
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        favoritesDao = TestFavoriteMovieDao()
         viewModel = MovieViewModel(
-            favoritesRepository = FavoritesRepository(TestFavoriteMovieDao()),
+            favoritesRepository = FavoritesRepository(favoritesDao),
             sortOrders = sortOrders,
             saveSortOrder = { sortOrders.value = it }
         )
@@ -146,7 +152,64 @@ class MovieViewModelTest {
 
         assertEquals(setOf(1), viewModel.uiState.value.favoriteIds)
     }
+
+    @Test
+    fun exportCreatesJsonAndReportsSuccessAfterWriting() = runBlocking {
+        viewModel.toggleFavorite(1)
+        viewModel.onBackupExportStarted()
+
+        assertEquals(BackupOperationState.Exporting, viewModel.uiState.value.backupOperationState)
+        assertTrue(viewModel.createFavoritesBackupJson().contains("\"id\":1"))
+
+        viewModel.onBackupExportSucceeded()
+
+        assertEquals(
+            BackupOperationState.Success(BackupOperation.EXPORT),
+            viewModel.uiState.value.backupOperationState
+        )
+    }
+
+    @Test
+    fun importRestoresRecordsBeforeReportingSuccess() {
+        viewModel.onBackupImportStarted()
+
+        viewModel.importFavoritesBackup(validBackupJson)
+
+        assertEquals(setOf(42), viewModel.uiState.value.favoriteIds)
+        assertEquals(
+            BackupOperationState.Success(BackupOperation.IMPORT),
+            viewModel.uiState.value.backupOperationState
+        )
+    }
+
+    @Test
+    fun backupFailuresAreExposedAndCancellationReturnsToIdle() {
+        viewModel.onBackupExportResult(BackupFileWriteResult.Failure(IOException("write failed")))
+        assertEquals(
+            BackupOperationState.Error("write failed"),
+            viewModel.uiState.value.backupOperationState
+        )
+
+        viewModel.onBackupImportResult(BackupFileReadResult.Failure(IOException("read failed")))
+        assertEquals(
+            BackupOperationState.Error("read failed"),
+            viewModel.uiState.value.backupOperationState
+        )
+
+        viewModel.importFavoritesBackup("not valid JSON")
+        assertTrue(viewModel.uiState.value.backupOperationState is BackupOperationState.Error)
+
+        viewModel.onBackupExportResult(BackupFileWriteResult.Cancelled)
+        assertEquals(BackupOperationState.Idle, viewModel.uiState.value.backupOperationState)
+
+        viewModel.onBackupImportResult(BackupFileReadResult.Cancelled)
+        assertEquals(BackupOperationState.Idle, viewModel.uiState.value.backupOperationState)
+    }
 }
+
+private val validBackupJson = """
+    {"version":1,"movies":[{"id":42,"title":"Test Movie","year":2024,"genres":["Drama"],"rating":7.5,"overview":"A test movie.","posterUrl":null,"note":"Saved note","addedAt":1000}]}
+""".trimIndent()
 
 private class TestFavoriteMovieDao : FavoriteMovieDao {
     private val records = MutableStateFlow<List<FavoriteMovieEntity>>(emptyList())
