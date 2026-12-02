@@ -40,7 +40,8 @@ fun FavoritesScreen(
     sortOrder: FavoritesSortOrder = FavoritesSortOrder.TITLE,
     onSortOrderChange: (FavoritesSortOrder) -> Unit = {},
     onExportClick: () -> Unit = {},
-    onImportClick: () -> Unit = {}
+    onImportClick: () -> Unit = {},
+    backupActionsEnabled: Boolean = true
 ) {
     Column(
         modifier = Modifier
@@ -98,10 +99,10 @@ fun FavoritesScreen(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onExportClick) {
+                TextButton(onClick = onExportClick, enabled = backupActionsEnabled) {
                     Text(stringResource(R.string.favorites_backup_export))
                 }
-                TextButton(onClick = onImportClick) {
+                TextButton(onClick = onImportClick, enabled = backupActionsEnabled) {
                     Text(stringResource(R.string.favorites_backup_import))
                 }
             }

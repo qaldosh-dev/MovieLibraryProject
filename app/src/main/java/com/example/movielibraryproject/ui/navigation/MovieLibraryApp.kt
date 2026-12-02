@@ -66,6 +66,7 @@ import com.example.movielibraryproject.ui.screens.DetailsScreen
 import com.example.movielibraryproject.ui.screens.FavoritesScreen
 import com.example.movielibraryproject.ui.screens.GenresScreen
 import com.example.movielibraryproject.ui.theme.MovieLibraryProjectTheme
+import com.example.movielibraryproject.viewmodel.BackupOperationState
 import com.example.movielibraryproject.viewmodel.MovieViewModel
 import androidx.compose.runtime.remember
 import com.example.movielibraryproject.data.remote.RemoteMovieRepository
@@ -79,6 +80,9 @@ private const val DetailsRoute = "details/{movieId}?fromFavorites={fromFavorites
 fun MovieLibraryApp() {
     val movieViewModel: MovieViewModel = viewModel(factory = MovieViewModel.Factory)
     val uiState by movieViewModel.uiState.collectAsState()
+    val backupActionsEnabled =
+        uiState.backupOperationState !is BackupOperationState.Exporting &&
+            uiState.backupOperationState !is BackupOperationState.Importing
     var showCredits by rememberSaveable { mutableStateOf(false) }
 
     val remoteRepository = remember { RemoteMovieRepository() }
@@ -196,7 +200,8 @@ fun MovieLibraryApp() {
                     onImportClick = {
                         movieViewModel.onBackupImportStarted()
                         launchBackupImport()
-                    }
+                    },
+                    backupActionsEnabled = backupActionsEnabled
                 )
             }
             composable(
