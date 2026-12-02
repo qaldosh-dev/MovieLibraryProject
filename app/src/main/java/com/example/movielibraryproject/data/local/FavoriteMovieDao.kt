@@ -18,6 +18,9 @@ interface FavoriteMovieDao {
     @Query("SELECT * FROM favorite_movies ORDER BY addedAt DESC")
     fun observeAll(): Flow<List<FavoriteMovieEntity>>
 
+    @Query("SELECT * FROM favorite_movies ORDER BY addedAt DESC")
+    suspend fun getAll(): List<FavoriteMovieEntity>
+
     @Query("SELECT * FROM favorite_movies WHERE id = :id")
     fun observeById(id: Int): Flow<FavoriteMovieEntity?>
 
