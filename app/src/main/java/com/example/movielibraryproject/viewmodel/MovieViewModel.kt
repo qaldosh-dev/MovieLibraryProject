@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.movielibraryproject.data.local.FavoritesRepository
+import com.example.movielibraryproject.data.backup.BackupFileWriteResult
 import com.example.movielibraryproject.data.local.MovieDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -131,6 +132,23 @@ class MovieViewModel(
         viewModelScope.launch {
             saveSortOrder(order)
         }
+    }
+
+    fun onBackupExportStarted() {
+        _uiState.update { it.copy(backupOperationState = BackupOperationState.Exporting) }
+    }
+
+    suspend fun createFavoritesBackupJson(): String = favoritesRepository.exportBackup()
+
+    fun onBackupExportResult(result: BackupFileWriteResult) {
+        val state = when (result) {
+            is BackupFileWriteResult.Success -> BackupOperationState.Success(BackupOperation.EXPORT)
+            BackupFileWriteResult.Cancelled -> BackupOperationState.Idle
+            is BackupFileWriteResult.Failure -> BackupOperationState.Error(
+                result.error.localizedMessage ?: "Could not export favorites."
+            )
+        }
+        _uiState.update { it.copy(backupOperationState = state) }
     }
 
     companion object {
