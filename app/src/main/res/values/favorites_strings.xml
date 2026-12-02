@@ -15,4 +15,13 @@
         <item quantity="one">%d movie</item>
         <item quantity="other">%d movies</item>
     </plurals>
+
+    <string name="favorites_backup_exporting">Exporting backup...</string>
+    <string name="favorites_backup_importing">Importing backup...</string>
+    <string name="favorites_backup_export_success">Backup exported</string>
+    <string name="favorites_backup_import_success">Backup imported</string>
+    <string name="favorites_backup_invalid">Invalid backup file</string>
+    <string name="favorites_backup_read_error">Could not read backup file</string>
+    <string name="favorites_backup_write_error">Could not save backup file</string>
+    <string name="favorites_backup_error">Backup operation failed</string>
 </resources>
