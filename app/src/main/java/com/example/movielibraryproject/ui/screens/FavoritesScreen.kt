@@ -41,7 +41,8 @@ fun FavoritesScreen(
     onSortOrderChange: (FavoritesSortOrder) -> Unit = {},
     onExportClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
-    backupActionsEnabled: Boolean = true
+    backupActionsEnabled: Boolean = true,
+    onShareClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -104,6 +105,9 @@ fun FavoritesScreen(
                 }
                 TextButton(onClick = onImportClick, enabled = backupActionsEnabled) {
                     Text(stringResource(R.string.favorites_backup_import))
+                }
+                TextButton(onClick = onShareClick, enabled = movies.isNotEmpty()) {
+                    Text(stringResource(R.string.favorites_share_list))
                 }
             }
         }
