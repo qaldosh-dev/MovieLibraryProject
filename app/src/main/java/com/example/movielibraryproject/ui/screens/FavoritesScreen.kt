@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
@@ -29,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.example.movielibraryproject.R
 import com.example.movielibraryproject.data.preferences.FavoritesSortOrder
 import com.example.movielibraryproject.model.Movie
+import com.example.movielibraryproject.viewmodel.BackupOperation
+import com.example.movielibraryproject.viewmodel.BackupOperationState
 import com.example.movielibraryproject.ui.components.MovieCard
 import com.example.movielibraryproject.ui.theme.MovieLibraryProjectTheme
 
@@ -42,6 +45,7 @@ fun FavoritesScreen(
     onExportClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
     backupActionsEnabled: Boolean = true,
+    backupOperationState: BackupOperationState = BackupOperationState.Idle,
     onShareClick: () -> Unit = {}
 ) {
     Column(
@@ -110,6 +114,8 @@ fun FavoritesScreen(
                     Text(stringResource(R.string.favorites_share_list))
                 }
             }
+
+            BackupProgress(backupOperationState)
         }
 
         if (movies.isEmpty()) {
@@ -278,6 +284,129 @@ private fun FavoritesSeveralDarkPreview() {
             onMovieClick = {},
             onFavoriteClick = {}
         )
+    }
+}
+
+@Composable
+private fun BackupProgress(state: BackupOperationState) {
+    val message = when (state) {
+        BackupOperationState.Exporting ->
+            R.string.favorites_backup_exporting
+        BackupOperationState.Importing ->
+            R.string.favorites_backup_importing
+        is BackupOperationState.Success -> {
+            val message = when (state.operation) {
+                BackupOperation.EXPORT -> R.string.favorites_backup_export_success
+                BackupOperation.IMPORT -> R.string.favorites_backup_import_success
+            }
+            Text(
+                text = stringResource(message),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            return
+        }
+        is BackupOperationState.Error -> {
+            Text(
+                text = stringResource(R.string.favorites_backup_error) + ": " + state.message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            return
+        }
+        else -> return
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = stringResource(message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+
+@Preview(name = "Backup - Exporting", showBackground = true)
+@Composable
+private fun BackupExportingPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Exporting)
+        }
+    }
+}
+
+
+@Preview(name = "Backup - Importing", showBackground = true)
+@Composable
+private fun BackupImportingPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Importing)
+        }
+    }
+}
+
+
+@Preview(name = "Backup - ExportSuccess", showBackground = true)
+@Composable
+private fun BackupExportSuccessPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Success(BackupOperation.EXPORT))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - ImportSuccess", showBackground = true)
+@Composable
+private fun BackupImportSuccessPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Success(BackupOperation.IMPORT))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - InvalidBackup", showBackground = true)
+@Composable
+private fun BackupInvalidBackupPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Error("Invalid backup file"))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - FileError", showBackground = true)
+@Composable
+private fun BackupFileErrorPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Error("Could not read backup file"))
+        }
+    }
+}
+
+
+@Preview(name = "Backup - Cancelled", showBackground = true)
+@Composable
+private fun BackupCancelledPreview() {
+    MovieLibraryProjectTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            BackupProgress(BackupOperationState.Idle)
+        }
     }
 }
 

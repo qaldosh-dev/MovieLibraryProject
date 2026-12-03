@@ -205,6 +205,7 @@ fun MovieLibraryApp() {
                         launchBackupImport()
                     },
                     backupActionsEnabled = backupActionsEnabled,
+                    backupOperationState = uiState.backupOperationState,
                     onShareClick = {
                         shareFavorites(context, uiState.favoriteMovies)
                     }
