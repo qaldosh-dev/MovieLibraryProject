@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import com.example.movielibraryproject.util.shareFavorites
 import com.example.movielibraryproject.model.Movie
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,6 +80,7 @@ private const val DetailsRoute = "details/{movieId}?fromFavorites={fromFavorites
 
 @Composable
 fun MovieLibraryApp() {
+    val context = LocalContext.current
     val movieViewModel: MovieViewModel = viewModel(factory = MovieViewModel.Factory)
     val uiState by movieViewModel.uiState.collectAsState()
     val backupActionsEnabled =
@@ -201,7 +204,10 @@ fun MovieLibraryApp() {
                         movieViewModel.onBackupImportStarted()
                         launchBackupImport()
                     },
-                    backupActionsEnabled = backupActionsEnabled
+                    backupActionsEnabled = backupActionsEnabled,
+                    onShareClick = {
+                        shareFavorites(context, uiState.favoriteMovies)
+                    }
                 )
             }
             composable(
