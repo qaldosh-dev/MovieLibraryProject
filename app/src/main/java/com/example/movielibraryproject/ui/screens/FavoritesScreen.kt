@@ -41,7 +41,8 @@ fun FavoritesScreen(
     onSortOrderChange: (FavoritesSortOrder) -> Unit = {},
     onExportClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
-    backupActionsEnabled: Boolean = true
+    backupActionsEnabled: Boolean = true,
+    onShareClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -104,6 +105,9 @@ fun FavoritesScreen(
                 }
                 TextButton(onClick = onImportClick, enabled = backupActionsEnabled) {
                     Text(stringResource(R.string.favorites_backup_import))
+                }
+                TextButton(onClick = onShareClick, enabled = movies.isNotEmpty()) {
+                    Text(stringResource(R.string.favorites_share_list))
                 }
             }
         }
@@ -273,6 +277,70 @@ private fun FavoritesSeveralDarkPreview() {
             movies = previewMovies,
             onMovieClick = {},
             onFavoriteClick = {}
+        )
+    }
+}
+
+@Preview(name = "Actions Interactive", showBackground = true)
+@Composable
+private fun FavoritesActionsPreview() {
+    MovieLibraryProjectTheme {
+        val context = androidx.compose.ui.platform.LocalContext.current
+
+        FavoritesScreen(
+            movies = previewMovies,
+            onMovieClick = {},
+            onFavoriteClick = {},
+            onExportClick = {
+                android.widget.Toast.makeText(
+                    context, "Export clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onImportClick = {
+                android.widget.Toast.makeText(
+                    context, "Import clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onShareClick = {
+                android.widget.Toast.makeText(
+                    context, "Share clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
+    }
+}
+
+@Preview(name = "Empty Actions Interactive", showBackground = true)
+@Composable
+private fun FavoritesEmptyActionsPreview() {
+    MovieLibraryProjectTheme {
+        val context = androidx.compose.ui.platform.LocalContext.current
+
+        FavoritesScreen(
+            movies = emptyList(),
+            onMovieClick = {},
+            onFavoriteClick = {},
+            onExportClick = {
+                android.widget.Toast.makeText(
+                    context, "Export clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onImportClick = {
+                android.widget.Toast.makeText(
+                    context, "Import clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onShareClick = {
+                android.widget.Toast.makeText(
+                    context, "Share clicked",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
         )
     }
 }
